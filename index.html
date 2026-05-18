@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WebDrawer</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔮</text></svg>">
+    <!-- Google Material Symbols -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="theme-neon density-comfortable size-medium">
+    
+    <div id="app-background"></div>
+    <div id="glass-overlay"></div> <!-- Subtle background noise/blur -->
+
+    <!-- Spatial Launcher Content -->
+    <main id="launcher-content">
+        <!-- Favorites Section (Floating Row) -->
+        <section id="favorites-section" class="hidden bento-box">
+            <div id="favorites-grid" class="spatial-grid sortable-list"></div>
+        </section>
+
+        <!-- Categories and Items -->
+        <div id="categories-container" class="spatial-layout"></div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden">
+            <div class="glowing-orb"></div>
+            <h2>Awaiting Input</h2>
+            <p>Tap the Core below to begin constructing your space.</p>
+        </div>
+    </main>
+
+    <!-- The Core (Dynamic Bottom Pill) -->
+    <div id="core-container">
+        <div id="the-core" class="core-collapsed">
+            <!-- Collapsed State -->
+            <div class="core-handle">
+                <span class="material-symbols-rounded">apps</span>
+            </div>
+            
+            <!-- Expanded State -->
+            <div class="core-expanded-content hidden">
+                <div class="core-search">
+                    <span class="material-symbols-rounded search-icon">search</span>
+                    <input type="text" id="search-input" placeholder="Search or Type Command...">
+                    <button id="clear-search" class="icon-btn hidden"><span class="material-symbols-rounded">close</span></button>
+                </div>
+                <div class="core-actions">
+                    <button class="core-btn" onclick="openAddModal('shortcut')">
+                        <span class="material-symbols-rounded">add_link</span>
+                        <span>Shortcut</span>
+                    </button>
+                    <button class="core-btn" onclick="openAddModal('category')">
+                        <span class="material-symbols-rounded">category</span>
+                        <span>Category</span>
+                    </button>
+                    <button class="core-btn" onclick="openAddModal('folder')">
+                        <span class="material-symbols-rounded">folder</span>
+                        <span>Folder</span>
+                    </button>
+                    <button class="core-btn" id="settings-btn">
+                        <span class="material-symbols-rounded">settings</span>
+                        <span>Settings</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Radial Context Menu -->
+    <div id="radial-menu" class="hidden">
+        <button class="radial-item" id="radial-edit" title="Edit">
+            <span class="material-symbols-rounded">edit</span>
+        </button>
+        <button class="radial-item" id="radial-delete" title="Delete">
+            <span class="material-symbols-rounded">delete</span>
+        </button>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Add/Edit Modal (Shared) -->
+    <div id="item-modal" class="modal-overlay hidden">
+        <div class="modal glass-panel">
+            <div class="modal-header">
+                <h3 id="modal-title">Configure</h3>
+                <button class="close-modal icon-btn">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="item-type-selector" class="form-group hidden">
+                    <div class="type-buttons">
+                        <button type="button" class="type-btn active" data-type="shortcut">Shortcut</button>
+                        <button type="button" class="type-btn" data-type="category">Category</button>
+                        <button type="button" class="type-btn" data-type="folder">Folder</button>
+                    </div>
+                </div>
+
+                <form id="item-form">
+                    <input type="hidden" id="item-id">
+                    <input type="hidden" id="item-type" value="shortcut">
+                    
+                    <div class="form-group">
+                        <label for="item-name">Designation</label>
+                        <input type="text" id="item-name" required placeholder="e.g. Protocol Alpha">
+                    </div>
+
+                    <!-- URL (Shortcut only) -->
+                    <div class="form-group shortcut-only">
+                        <label for="item-url">Target Vector (URL)</label>
+                        <input type="url" id="item-url" placeholder="https://...">
+                    </div>
+
+                    <!-- Icon Selection -->
+                    <div class="form-group">
+                        <label>Visual Identity</label>
+                        <div class="icon-input-row">
+                            <select id="icon-type-select">
+                                <option value="emoji">Emoji</option>
+                                <option value="text">Glyph</option>
+                                <option value="favicon" class="shortcut-only">Network Icon</option>
+                                <option value="image">Upload Data</option>
+                            </select>
+                            <input type="color" id="item-color" value="#00f0ff" title="Aura Color">
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="icon-input-container">
+                        <input type="text" id="item-icon-value" placeholder="Enter glyph..." required>
+                        <input type="file" id="item-icon-file" accept="image/*" class="hidden">
+                        <img id="icon-preview" class="hidden">
+                    </div>
+
+                    <!-- Parent Category/Folder -->
+                    <div class="form-group not-category">
+                        <label for="item-parent">Sector</label>
+                        <select id="item-parent">
+                            <option value="">Root Layer</option>
+                            <!-- Dynamically populated -->
+                        </select>
+                    </div>
+
+                    <div class="form-group shortcut-only">
+                        <label>Execution Mode</label>
+                        <select id="item-open-mode">
+                            <option value="default">System Default</option>
+                            <option value="_blank">New Portal (Tab)</option>
+                            <option value="_self">Current Portal</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group checkbox-group shortcut-only">
+                        <input type="checkbox" id="item-favorite">
+                        <label for="item-favorite">Pin to Quick Access (Dock)</label>
+                    </div>
+
+                    <div class="form-group shortcut-only">
+                        <textarea id="item-notes" rows="2" placeholder="Metadata notes..."></textarea>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button type="submit" class="primary-btn glow-btn">Initialize</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Folder View Modal -->
+    <div id="folder-view-modal" class="modal-overlay hidden">
+        <div class="modal glass-panel folder-modal">
+            <div class="modal-header">
+                <div class="folder-title-container">
+                    <span id="folder-view-icon" class="folder-icon"></span>
+                    <h3 id="folder-view-title">Sector Name</h3>
+                </div>
+                <button class="close-modal icon-btn">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="folder-items-grid" class="spatial-grid sortable-list"></div>
+                <div id="folder-empty-state" class="hidden">
+                    <p>Sector empty.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-overlay hidden">
+        <div class="modal glass-panel settings-modal">
+            <div class="modal-header">
+                <h3>System Parameters</h3>
+                <button class="close-modal icon-btn">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                
+                <section class="settings-section">
+                    <h4>Aesthetics</h4>
+                    <div class="form-group">
+                        <label for="setting-theme">Hologram Theme</label>
+                        <select id="setting-theme">
+                            <option value="neon">Cyber Neon (Dark)</option>
+                            <option value="glass">Frosted Glass (Light)</option>
+                            <option value="system">System Sync</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Environment</label>
+                        <select id="setting-bg-type">
+                            <option value="solid">Void (Solid)</option>
+                            <option value="gradient">Nebula (Gradient)</option>
+                            <option value="image">Custom Projection</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="setting-bg-value-container">
+                        <input type="color" id="setting-bg-color" value="#0f172a">
+                        <input type="file" id="setting-bg-image" accept="image/*" class="hidden">
+                    </div>
+                </section>
+
+                <section class="settings-section">
+                    <h4>Spatial Metrics</h4>
+                    <div class="form-group">
+                        <label for="setting-size">Node Size</label>
+                        <select id="setting-size">
+                            <option value="small">Compact</option>
+                            <option value="medium">Standard</option>
+                            <option value="large">Immersive</option>
+                        </select>
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <input type="checkbox" id="setting-show-labels">
+                        <label for="setting-show-labels">Display Designations (Labels)</label>
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <input type="checkbox" id="setting-show-categories">
+                        <label for="setting-show-categories">Show Sectors (Categories)</label>
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <input type="checkbox" id="setting-new-tab">
+                        <label for="setting-new-tab">Force New Portal on Execution</label>
+                    </div>
+                </section>
+
+                <section class="settings-section">
+                    <h4>Data Matrix</h4>
+                    <div class="data-actions">
+                        <button id="export-btn" class="secondary-btn">Extract Data</button>
+                        <button id="import-btn" class="secondary-btn">Inject Data</button>
+                        <input type="file" id="import-file" accept=".json" class="hidden">
+                        <button id="reset-btn" class="danger-btn mt-2">Format System</button>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Confirmation Dialog -->
+    <div id="confirm-dialog" class="modal-overlay hidden" style="z-index: 2000;">
+        <div class="modal glass-panel confirm-modal">
+            <h3 id="confirm-title">Confirm</h3>
+            <p id="confirm-message">Proceed?</p>
+            <div class="modal-actions">
+                <button id="confirm-cancel-btn" class="secondary-btn">Abort</button>
+                <button id="confirm-ok-btn" class="danger-btn glow-btn">Execute</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
